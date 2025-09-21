@@ -55,33 +55,3 @@ class DataLoader:
         self.current_index = end_index
         
         return batch_images, batch_labels
-
-
-if __name__ == '__main__':
-    train_images_path = '../../dataset/train-images-idx3-ubyte.gz'
-    train_labels_path = '../../dataset/train-labels-idx1-ubyte.gz'
-    test_images_path = '../../dataset/t10k-images-idx3-ubyte.gz'
-    test_labels_path = '../../dataset/t10k-labels-idx1-ubyte.gz'
-
-    train_images = load_mnist_images(train_images_path)
-    train_labels = load_mnist_labels(train_labels_path)
-    
-    batch_size = 64
-    train_loader = DataLoader(train_images, train_labels, batch_size=batch_size, shuffle=True)
-    
-    print(f"Loaded {len(train_images)} training images.")
-    print(f"Number of batches per epoch: {len(train_images) // batch_size}")
-
-    for i, (images, labels) in enumerate(train_loader):
-        print(f"\nBatch {i+1}:")
-        print(f"  Images shape: {images.shape}")
-        print(f"  Labels shape: {labels.shape}")
-        if i == 2:
-            break
-
-    test_images = load_mnist_images(test_images_path)
-    test_labels = load_mnist_labels(test_labels_path)
-
-    test_loader = DataLoader(test_images, test_labels, batch_size=batch_size, shuffle=False)
-    
-    print(f"\nLoaded {len(test_images)} test images.")
