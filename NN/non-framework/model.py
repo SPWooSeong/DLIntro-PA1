@@ -7,11 +7,13 @@ class Linear:
         self.biases = np.zeros(output_size)
         self.input_data = None
     
+    
     def forward(self, x):
         self.input_data = x
 
         return np.dot(x, self.weights) + self.biases
     
+
     def backward(self, d_output):
         self.d_weights = np.dot(self.input_data.T, d_output)
         self.d_biases = np.sum(d_output, axis=0)
@@ -71,9 +73,9 @@ class NeuralNetwork:
         x = self.linear2.forward(x)
         x = self.relu2.forward(x)
         x = self.linear3.forward(x)
-        output = calculate_softmax(x)
+        result = calculate_softmax(x)
         
-        return output
+        return result
 
 
     def backward(self, d_output):
