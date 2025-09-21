@@ -34,7 +34,7 @@ def evaluate(model, data_loader, mean, std):
     return avg_loss
 
 
-def train(model, train_loader, val_loader, epochs, learning_rate, save_path='model.pkl'):    
+def train(model, train_loader, val_loader, epochs, learning_rate, save_path):    
     full_train_images = train_loader.images
     full_train_images_normalized = full_train_images.astype(np.float32) / 255.0
     mean = np.mean(full_train_images_normalized)
@@ -108,7 +108,7 @@ if __name__ == '__main__':
     train_labels_path = './dataset/train-labels-idx1-ubyte.gz'
     val_images_path = './dataset/t10k-images-idx3-ubyte.gz'
     val_labels_path = './dataset/t10k-labels-idx1-ubyte.gz'
-    save_path = './ckpt/nn-non-framework.pkl'
+    save_path = './NN/non-framework/results/nn-non-framework.pkl'
 
     print("Loading training data...")
     train_images = load_mnist_images(train_images_path)
@@ -126,9 +126,9 @@ if __name__ == '__main__':
     learning_rate = 0.01
 
     model = NeuralNetwork(input_size, hidden_size1, hidden_size2, output_size)
-    train_loader = DataLoader(train_images, train_labels, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_images, val_labels, batch_size=batch_size, shuffle=False)
+    train_loader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
+    val_loader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
 
     print("\nStarting training...")
-    train(model, train_loader, val_loader, epochs, learning_rate, save_path='trained_model.pkl')
+    train(model, train_loader, val_loader, epochs, learning_rate, save_path)
     print("\nTraining finished.")
