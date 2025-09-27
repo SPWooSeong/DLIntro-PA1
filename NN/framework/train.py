@@ -1,90 +1,127 @@
+import numpy as np
+import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import TensorDataset, DataLoader
 
-from model import PyTorchNeuralNetwork
-from dataloader import load_mnist_images, load_mnist_labels
 
-def train(model, train_loader, epochs, learning_rate, save_path='trained_model.pkl'):
-    # 손실 함수와 옵티마이저 정의
-    # PyTorch의 CrossEntropyLoss는 SoftMax를 내부적으로 포함합니다.
+from model import NeuralNetwork
+from dataloader import load_mnist_images, load_mnist_labels, DataLoader
+
+
+def evaluate(model, data_loader, mean, std):
+    total_loss = 0
+    num_samples = 0
+    model.eval()
+    
+    with torch.no_grad():
+        for images, labels in data_loader:
+            images = images.astype(np.float32) / 255.0
+            images = (images - mean) / (std + 1e-8)
+            images = torch.from_numpy(images)
+            labels = torch.from_numpy(labels).long()
+            
+            y_pred = model(images)
+            
+            loss = torch.nn.functional.cross_entropy(y_pred, labels)
+            
+            total_loss += loss * images.shape[0]
+            num_samples += images.shape[0]
+            
+    avg_loss = total_loss / num_samples
+    
+    return avg_loss
+
+
+
+def train(model, train_loader, val_loader, epochs, learning_rate, save_path):    
+    full_train_images = train_loader.images
+    full_train_images_normalized = full_train_images.astype(np.float32) / 255.0
+    mean = np.mean(full_train_images_normalized)
+    std = np.std(full_train_images_normalized)
+    
+    train_losses = []
+    val_losses = []
+
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.SGD(model.parameters(), lr=learning_rate)
-    
-    # GPU 사용 가능 여부 확인
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model.to(device)
+
+    model.train()
 
     for epoch in range(epochs):
-        model.train() # 모델을 훈련 모드로 설정
-        running_loss = 0.0
+        epoch_loss = 0
         correct_predictions = 0
-        total_samples = 0
+        num_samples = 0
         
         for images, labels in train_loader:
-            # 데이터를 GPU로 이동
-            images, labels = images.to(device), labels.to(device)
+            images = images.astype(np.float32) / 255.0
+            images = (images - mean) / (std + 1e-8)
             
-            # 옵티마이저의 기울기 초기화
+            images = torch.from_numpy(images)
+            labels = torch.from_numpy(labels).long()
             optimizer.zero_grad()
+          
+            y_pred = model(images)
             
-            # 순전파 (Forward pass)
-            outputs = model(images)
-            loss = criterion(outputs, labels)
+            loss = criterion(y_pred, labels)
+            epoch_loss += loss.item() * images.shape[0]
             
-            # 역전파 및 가중치 업데이트 (Backward pass and optimization)
             loss.backward()
             optimizer.step()
             
-            # 통계 업데이트
-            running_loss += loss.item()
-            _, predicted = torch.max(outputs.data, 1)
+            _, predicted = torch.max(y_pred.data, 1)
             correct_predictions += (predicted == labels).sum().item()
-            total_samples += labels.size(0)
-            
-        epoch_loss = running_loss / len(train_loader)
-        epoch_accuracy = correct_predictions / total_samples
+            num_samples += images.shape[0]
         
-        print(f"Epoch {epoch+1}/{epochs} | Loss: {epoch_loss:.4f} | Accuracy: {epoch_accuracy:.4f}")
+        avg_train_loss = epoch_loss / num_samples
+        train_accuracy = correct_predictions / num_samples
 
-    # 훈련된 모델의 state_dict를 저장
-    torch.save(model.state_dict(), save_path)
-    print(f"\n모델이 {save_path}에 저장되었습니다.")
+        avg_val_loss = evaluate(model, val_loader, mean, std)
+
+        train_losses.append(avg_train_loss)
+        val_losses.append(avg_val_loss)
+        
+        print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_train_loss:.4f} | Accuracy: {train_accuracy:.4f}")
+
+    torch.save(model, save_path)
+
+    plt.figure(figsize=(8, 5))
+    
+    plt.plot(range(1, epochs + 1), train_losses, 'b-', label='Training Loss')
+    plt.plot(range(1, epochs + 1), val_losses, 'r-', label='Validation Loss')
+    plt.title('Loss over Epochs')
+    plt.xlabel('Epochs')
+    plt.ylabel('Loss')
+    plt.legend()
+    
+    plt.tight_layout()
+    plt.savefig('./NN/framework/results/loss_graph.png')
 
 
 if __name__ == '__main__':
-    train_images_path = '../../dataset/train-images-idx3-ubyte.gz'
-    train_labels_path = '../../dataset/train-labels-idx1-ubyte.gz'
-
-    print("훈련 데이터를 로딩 중...")
-    # dataloader.py의 함수를 사용하여 numpy 배열로 데이터 로드
-    train_images_np = load_mnist_images(train_images_path)
-    train_labels_np = load_mnist_labels(train_labels_path)
-
-    # 데이터를 PyTorch Tensor로 변환
-    # 이미지 정규화: 0-255 -> 0.0-1.0
-    train_images_tensor = torch.from_numpy(train_images_np.copy()).float() / 255.0
-    train_labels_tensor = torch.from_numpy(train_labels_np.copy()).long()
+    train_images_path = './dataset/train-images-idx3-ubyte.gz'
+    train_labels_path = './dataset/train-labels-idx1-ubyte.gz'
+    val_images_path = './dataset/t10k-images-idx3-ubyte.gz'
+    val_labels_path = './dataset/t10k-labels-idx1-ubyte.gz'
+    save_path = './NN/framework/results/nn-framework.pt'
     
-    # TensorDataset과 DataLoader 생성
-    train_dataset = TensorDataset(train_images_tensor, train_labels_tensor)
-    
-    batch_size = 64
-    epochs = 10
-    learning_rate = 0.01
+    print("Loading training data...")
+    train_images = load_mnist_images(train_images_path)
+    train_labels = load_mnist_labels(train_labels_path)
+    val_images = load_mnist_images(val_images_path)
+    val_labels = load_mnist_labels(val_labels_path)
+    print("Data loaded successfully.")
 
-    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
-    
-    print("데이터 로딩 완료.")
-
-    # 모델 인스턴스 생성
     input_size = 28 * 28
     hidden_size1 = 128
     hidden_size2 = 64
     output_size = 10
-    model = PyTorchNeuralNetwork(input_size, hidden_size1, hidden_size2, output_size)
+    batch_size = 64
+    epochs = 10
+    learning_rate = 0.01
 
-    print("\n훈련 시작...")
-    train(model, train_loader, epochs, learning_rate, save_path='trained_pytorch_model.pt')
-    print("\n훈련 완료.")
+    model = NeuralNetwork(input_size, hidden_size1, hidden_size2, output_size)
+    train_loader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
+    val_loader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
+    
+    train(model, train_loader, val_loader, epochs, learning_rate, save_path)
