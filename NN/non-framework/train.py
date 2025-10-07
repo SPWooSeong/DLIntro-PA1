@@ -42,6 +42,7 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
     
     train_losses = []
     val_losses = []
+    min_val_loss = 100
 
     for epoch in range(epochs):
         epoch_loss = 0
@@ -87,8 +88,11 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
         print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_train_loss:.4f} | Accuracy: {train_accuracy:.4f}")
 
         if avg_val_loss < min_val_loss:
+            min_val_epoch = epoch + 1
             min_val_loss = avg_val_loss
             min_val_model = model
+
+    print(f"\nselected model: epoch-{min_val_epoch}, validation loss-{min_val_loss:.4f}")
 
     with open(save_path, 'wb') as f:
         pickle.dump(min_val_model, f)
