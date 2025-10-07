@@ -4,7 +4,6 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 
-
 from model import NeuralNetwork
 from dataloader import load_mnist_images, load_mnist_labels, DataLoader
 
@@ -42,6 +41,7 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
     
     train_losses = []
     val_losses = []
+    min_val_loss = 100
 
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.SGD(model.parameters(), lr=learning_rate)
@@ -82,8 +82,12 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
         val_losses.append(avg_val_loss)
         
         print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_train_loss:.4f} | Accuracy: {train_accuracy:.4f}")
+        
+        if avg_val_loss < min_val_loss:
+            min_val_loss = avg_val_loss
+            min_val_model = model
 
-    torch.save(model, save_path)
+    torch.save(min_val_model, save_path)
 
     plt.figure(figsize=(8, 5))
     
@@ -117,7 +121,7 @@ if __name__ == '__main__':
     hidden_size2 = 64
     output_size = 10
     batch_size = 64
-    epochs = 10
+    epochs = 100
     learning_rate = 0.01
 
     model = NeuralNetwork(input_size, hidden_size1, hidden_size2, output_size)

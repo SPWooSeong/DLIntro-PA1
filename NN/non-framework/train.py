@@ -86,8 +86,12 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
         
         print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_train_loss:.4f} | Accuracy: {train_accuracy:.4f}")
 
+        if avg_val_loss < min_val_loss:
+            min_val_loss = avg_val_loss
+            min_val_model = model
+
     with open(save_path, 'wb') as f:
-        pickle.dump(model, f)
+        pickle.dump(min_val_model, f)
     print(f"\nModel saved to {save_path}")
 
     plt.figure(figsize=(8, 5))
@@ -122,7 +126,7 @@ if __name__ == '__main__':
     hidden_size2 = 64
     output_size = 10
     batch_size = 64
-    epochs = 10
+    epochs = 100
     learning_rate = 0.01
 
     model = NeuralNetwork(input_size, hidden_size1, hidden_size2, output_size)
