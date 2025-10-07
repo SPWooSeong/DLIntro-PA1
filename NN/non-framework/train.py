@@ -137,6 +137,4 @@ if __name__ == '__main__':
     train_loader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
     val_loader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
 
-    print("\nStarting training...")
     train(model, train_loader, val_loader, epochs, learning_rate, save_path)
-    print("\nTraining finished.")
