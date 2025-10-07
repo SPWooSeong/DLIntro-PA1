@@ -9,7 +9,6 @@ class NeuralNetwork(nn.Module):
         self.linear2 = nn.Linear(hidden_size1, hidden_size2)
         self.relu2 = nn.ReLU()
         self.linear3 = nn.Linear(hidden_size2, output_size)
-    
 
     def forward(self, x):
         x = x.reshape(x.shape[0], -1)

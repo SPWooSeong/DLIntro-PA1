@@ -7,13 +7,11 @@ class Linear:
         self.biases = np.zeros(output_size)
         self.input_data = None
     
-    
     def forward(self, x):
         self.input_data = x
 
         return np.dot(x, self.weights) + self.biases
     
-
     def backward(self, d_output):
         self.d_weights = np.dot(self.input_data.T, d_output)
         self.d_biases = np.sum(d_output, axis=0)
@@ -26,12 +24,10 @@ class ReLU:
     def __init__(self):
         self.input_data = None
 
-
     def forward(self, x):
         self.input_data = x
 
         return np.maximum(0, x)
-
 
     def backward(self, d_output):
         d_input = d_output.copy()
@@ -65,7 +61,6 @@ class NeuralNetwork:
         self.linear3 = Linear(hidden_size2, output_size)
         self.layers = [self.linear1, self.relu1, self.linear2, self.relu2, self.linear3]
 
-
     def forward(self, x):
         x = x.reshape(x.shape[0], -1)
         x = self.linear1.forward(x)
@@ -76,7 +71,6 @@ class NeuralNetwork:
         result = calculate_softmax(x)
         
         return result
-
 
     def backward(self, d_output):
         d_input = self.linear3.backward(d_output)
