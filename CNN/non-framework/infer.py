@@ -5,6 +5,30 @@ import matplotlib.pyplot as plt
 from dataloader import load_mnist_images, load_mnist_labels, DataLoader
 
 
+def calculate_and_print_metrics(conf_matrix):
+    total_correct = np.trace(conf_matrix)
+    total_samples = np.sum(conf_matrix)
+    accuracy = total_correct / total_samples
+
+    print("\n--- Performance Metrics ---")
+    print(f"Overall Accuracy: {accuracy:.4f} ({accuracy*100:.2f}%)")
+    print("-" * 35)
+    print(f"{'Class':>5} | {'Precision':>10} | {'Recall':>10}")
+    print("-" * 35)
+
+    num_classes = conf_matrix.shape[0]
+    for i in range(num_classes):
+        TP = conf_matrix[i, i]
+        FP = np.sum(conf_matrix[:, i]) - TP
+        FN = np.sum(conf_matrix[i, :]) - TP
+
+        precision = TP / (TP + FP) if (TP + FP) > 0 else 0.0
+        recall = TP / (TP + FN) if (TP + FN) > 0 else 0.0
+        
+        print(f"{i:>5} | {precision:>10.4f} | {recall:>10.4f}")
+    print("-" * 35)
+
+
 def save_confusion_matrix(loaded_model, data_loader, save_path):
     all_predictions = []
     all_labels = []
@@ -23,12 +47,14 @@ def save_confusion_matrix(loaded_model, data_loader, save_path):
     all_predictions = np.array(all_predictions)
     all_labels = np.array(all_labels)
 
-    print("\n--- Confusion Matrix ---")
     num_classes = 10
     conf_matrix = np.zeros((num_classes, num_classes), dtype=int)
     for i in range(len(all_labels)):
         conf_matrix[all_labels[i], all_predictions[i]] += 1
     
+    calculate_and_print_metrics(conf_matrix)
+
+    print("\n--- Confusion Matrix ---")
     row_sums = conf_matrix.sum(axis=1, keepdims=True)
     normalized_conf_matrix = conf_matrix / row_sums
 
