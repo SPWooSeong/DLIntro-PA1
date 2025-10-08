@@ -69,7 +69,6 @@ def train(model, train_loader, val_loader, loss_function, epochs, learning_rate,
         pickle.dump(min_val_model, f)
     print(f"\nModel saved to {save_path}")
 
-
     plt.figure(figsize=(8, 5))
     
     plt.plot(range(1, epochs + 1), train_losses, 'b-', label='Training Loss')
@@ -90,7 +89,7 @@ if __name__ == "__main__":
     val_labels_path = './dataset/t10k-labels-idx1-ubyte.gz'
     save_path = './CNN/non-framework/results/cnn-non-framework.pkl'
 
-    epochs = 10 
+    epochs = 50
     batch_size = 64
     learning_rate = 0.01  # Adjusted for better stability
 
