@@ -127,7 +127,7 @@ if __name__ == '__main__':
     hidden_size2 = 64
     output_size = 10
     batch_size = 64
-    epochs = 100
+    epochs = 50
     learning_rate = 0.01
 
     model = NeuralNetwork(input_size, hidden_size1, hidden_size2, output_size)
