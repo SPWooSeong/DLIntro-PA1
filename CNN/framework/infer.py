@@ -4,7 +4,6 @@ import matplotlib.pyplot as plt
 
 from torch.utils.data import DataLoader, TensorDataset
 
-from model import ConvolutionalNeuralNetwork
 from dataloader import load_mnist_images, load_mnist_labels
 
 
@@ -147,8 +146,8 @@ if __name__ == '__main__':
     test_dataset = TensorDataset(test_images_tensor, test_labels_tensor)
     data_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
 
-    loaded_model = ConvolutionalNeuralNetwork().to(device)
-    loaded_model.load_state_dict(torch.load(model_path, map_location=device))
+    loaded_model = torch.load(model_path, map_location=device, weights_only=False)
+    loaded_model.to(device)
 
     save_confusion_matrix(loaded_model, data_loader, confusion_matrix_path, device)
     save_top3_images(loaded_model, test_images_tensor, test_labels_np, top3_images_with_probs_path, device)
