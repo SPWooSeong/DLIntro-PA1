@@ -7,57 +7,57 @@ from dataloader import load_mnist_images, load_mnist_labels, DataLoader
 from model import ConvolutionalNeuralNetwork, CrossEntropyLoss
 
 
-def evaluate(model, data_loader, loss_function):
+def evaluate(model, data_dataloader, loss_function):
     total_loss = 0
-    num_samples = 0
+    num_images = 0
     
-    for images, labels in data_loader:
+    for images, labels in data_dataloader:
         y_pred = model.forward(images)
         
         loss = loss_function.forward(y_pred, labels)
         total_loss += loss * images.shape[0]
-        num_samples += images.shape[0]
+        num_images += images.shape[0]
         
-    avg_loss = total_loss / num_samples
+    average_loss = total_loss / num_images
 
-    return avg_loss
+    return average_loss
 
 
-def train(model, train_loader, val_loader, loss_function, epochs, learning_rate, save_path):
+def train(model, train_dataloader, val_dataloader, loss_function, epochs, learning_rate, save_path):
     train_losses = []
     val_losses = []
     min_val_loss = 100
     
     for epoch in range(epochs):
         epoch_loss = 0
-        correct_predictions = 0
-        num_samples = 0
+        num_correct_predictions = 0
+        num_images = 0
 
-        for images, labels in train_loader:
+        for images, labels in train_dataloader:
             outputs = model.forward(images)
             loss = loss_function.forward(outputs, labels)
             epoch_loss += loss * images.shape[0]
-            num_samples += images.shape[0]
+            num_images += images.shape[0]
     
             predictions = np.argmax(outputs, axis=1)
-            correct_predictions += np.sum(predictions == labels)
+            num_correct_predictions += np.sum(predictions == labels)
 
             d_outputs = loss_function.backward()
             model.backward(d_outputs, learning_rate)
 
-        avg_train_loss = epoch_loss / num_samples
-        train_accuracy = correct_predictions / num_samples
+        average_train_loss = epoch_loss / num_images
+        train_accuracy = num_correct_predictions / num_images
         
-        avg_val_loss = evaluate(model, val_loader, loss_function)
+        average_val_loss = evaluate(model, val_dataloader, loss_function)
         
-        train_losses.append(avg_train_loss)
-        val_losses.append(avg_val_loss)
+        train_losses.append(average_train_loss)
+        val_losses.append(average_val_loss)
 
-        print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_train_loss:.4f} | Accuracy: {train_accuracy:.4f}")
+        print(f"Epoch {epoch+1}/{epochs}, Loss: {average_train_loss:.4f}, Accuracy: {train_accuracy:.4f}")
 
-        if avg_val_loss < min_val_loss:
+        if average_val_loss < min_val_loss:
             min_val_epoch = epoch + 1
-            min_val_loss = avg_val_loss
+            min_val_loss = average_val_loss
             with open(save_path, 'wb') as f:
                 pickle.dump(model, f)
 
@@ -88,18 +88,20 @@ if __name__ == "__main__":
     learning_rate = 0.01
 
     print("Loading data...")
-    train_images = load_mnist_images(train_images_path).reshape(-1, 1, 28, 28)
+    train_images = load_mnist_images(train_images_path)
     train_labels = load_mnist_labels(train_labels_path)
-    val_images = load_mnist_images(val_images_path).reshape(-1, 1, 28, 28)
+    val_images = load_mnist_images(val_images_path)
     val_labels = load_mnist_labels(val_labels_path)
     print("Data loaded successfully.")
 
+    train_images = train_images.reshape(-1, 1, 28, 28)
+    val_images = val_images.reshape(-1, 1, 28, 28)
     train_images = train_images / 255.0
     val_images = val_images / 255.0
 
     model = ConvolutionalNeuralNetwork()
-    train_loader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
-    val_loader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
+    train_dataloader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
+    val_dataloader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
     loss_function = CrossEntropyLoss()
     
-    train(model, train_loader, val_loader, loss_function, epochs, learning_rate, save_path)
+    train(model, train_dataloader, val_dataloader, loss_function, epochs, learning_rate, save_path)

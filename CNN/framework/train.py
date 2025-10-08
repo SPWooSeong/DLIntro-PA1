@@ -11,7 +11,7 @@ from model import ConvolutionalNeuralNetwork
 def evaluate(model, device, data_loader, loss_function):
     model.eval()
     total_loss = 0
-    num_samples = 0
+    num_images = 0
     
     with torch.no_grad():
         for images, labels in data_loader:
@@ -21,24 +21,28 @@ def evaluate(model, device, data_loader, loss_function):
             
             loss = loss_function(y_pred, labels)
             total_loss += loss.item() * images.size(0)
-            num_samples += images.size(0)
-            
-    avg_loss = total_loss / num_samples
-    return avg_loss
+            num_images += images.size(0)
+
+    average_loss = total_loss / num_images
+    
+    return average_loss
 
 
-def train(model, device, train_loader, val_loader, loss_function, optimizer, epochs, save_path):
+def train(model, device, train_dataloader, val_dataloader, epochs, save_path):
     train_losses = []
     val_losses = []
     min_val_loss = 100
     
+    loss_function = nn.CrossEntropyLoss()
+    optimizer = optim.Adam(model.parameters(), lr=learning_rate)
+
     for epoch in range(epochs):
         model.train()
-        epoch_loss = 0
-        correct_predictions = 0
-        num_samples = 0
+        current_epoch_loss = 0
+        num_correct_predictions = 0
+        num_images = 0
 
-        for images, labels in train_loader:
+        for images, labels in train_dataloader:
             images, labels = images.to(device), labels.to(device)
             
             optimizer.zero_grad()
@@ -47,21 +51,21 @@ def train(model, device, train_loader, val_loader, loss_function, optimizer, epo
             
             loss.backward()
             optimizer.step()
-    
-            epoch_loss += loss.item() * images.size(0)
-            num_samples += images.size(0)
-            _, predictions = torch.max(outputs.data, 1)
-            correct_predictions += (predictions == labels).sum().item()
 
-        avg_train_loss = epoch_loss / num_samples
-        train_accuracy = correct_predictions / num_samples
-        
-        avg_val_loss = evaluate(model, device, val_loader, loss_function)
-        
+            current_epoch_loss += loss.item() * images.size(0)
+            num_images += images.size(0)
+            _, predictions = torch.max(outputs.data, 1)
+            num_correct_predictions += (predictions == labels).sum().item()
+
+        avg_train_loss = current_epoch_loss / num_images
+        train_accuracy = num_correct_predictions / num_images
+
+        avg_val_loss = evaluate(model, device, val_dataloader, loss_function)
+
         train_losses.append(avg_train_loss)
         val_losses.append(avg_val_loss)
 
-        print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_train_loss:.4f} | Accuracy: {train_accuracy:.4f} | Val Loss: {avg_val_loss:.4f}")
+        print(f"Epoch {epoch+1}/{epochs}, Loss: {avg_train_loss:.4f}, Accuracy: {train_accuracy:.4f}, Val Loss: {avg_val_loss:.4f}")
 
         if avg_val_loss < min_val_loss:
             min_val_epoch = epoch + 1
@@ -94,7 +98,7 @@ if __name__ == "__main__":
     batch_size = 64
     learning_rate = 0.001
 
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device = torch.device('cpu')
     print(f"Using device: {device}")
 
     print("Loading data...")
@@ -114,11 +118,9 @@ if __name__ == "__main__":
 
     train_dataset = TensorDataset(train_images, train_labels)
     val_dataset = TensorDataset(val_images, val_labels)
-    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
+    train_dataloader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    val_dataloader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
 
     model = ConvolutionalNeuralNetwork().to(device)
-    loss_function = nn.CrossEntropyLoss()
-    optimizer = optim.Adam(model.parameters(), lr=learning_rate)
-    
-    train(model, device, train_loader, val_loader, loss_function, optimizer, epochs, save_path)
+
+    train(model, device, train_dataloader, val_dataloader, epochs, save_path)

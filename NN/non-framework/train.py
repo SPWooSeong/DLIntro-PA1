@@ -7,14 +7,15 @@ from dataloader import load_mnist_images, load_mnist_labels, DataLoader
 
 
 def one_hot_encode(labels, num_classes):
-    one_hot = np.zeros((labels.shape[0], num_classes))
-    one_hot[np.arange(labels.shape[0]), labels] = 1
-    return one_hot
+    one_hot_arr = np.zeros((labels.shape[0], num_classes))
+    one_hot_arr[np.arange(labels.shape[0]), labels] = 1
+
+    return one_hot_arr
 
 
 def evaluate(model, data_loader, mean, std):
     total_loss = 0
-    num_samples = 0
+    num_images = 0
     
     for images, labels in data_loader:
         images = images.astype(np.float32) / 255.0
@@ -22,20 +23,21 @@ def evaluate(model, data_loader, mean, std):
         
         one_hot_labels = one_hot_encode(labels, 10)
         
-        y_pred = model.forward(images)
-        
-        loss = calculate_CEloss(y_pred, one_hot_labels)
+        pred_result = model.forward(images)
+
+        loss = calculate_CEloss(pred_result, one_hot_labels)
         total_loss += loss * images.shape[0]
         
-        num_samples += images.shape[0]
-        
-    avg_loss = total_loss / num_samples
-    
-    return avg_loss
+        num_images += images.shape[0]
+        num_images += images.shape[0]
+
+    average_loss = total_loss / num_images
+
+    return average_loss
 
 
-def train(model, train_loader, val_loader, epochs, learning_rate, save_path):    
-    full_train_images = train_loader.images
+def train(model, train_dataloader, val_dataloader, epochs, learning_rate, save_path):    
+    full_train_images = train_dataloader.images
     full_train_images_normalized = full_train_images.astype(np.float32) / 255.0
     mean = np.mean(full_train_images_normalized)
     std = np.std(full_train_images_normalized)
@@ -47,9 +49,9 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
     for epoch in range(epochs):
         epoch_loss = 0
         correct_predictions = 0
-        num_samples = 0
+        num_images = 0
         
-        for images, labels in train_loader:
+        for images, labels in train_dataloader:
             images = images.astype(np.float32) / 255.0
             images = (images - mean) / (std + 1e-8)
             
@@ -62,7 +64,7 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
             
             y_pred_class = np.argmax(y_pred, axis=1)
             correct_predictions += np.sum(y_pred_class == labels)
-            num_samples += images.shape[0]
+            num_images += images.shape[0]
             
             d_loss = differentiate_CEloss(y_pred, one_hot_labels)
             
@@ -76,16 +78,16 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
             
             model.linear3.weights -= learning_rate * model.linear3.d_weights
             model.linear3.biases -= learning_rate * model.linear3.d_biases
-        
-        avg_train_loss = epoch_loss / num_samples
-        train_accuracy = correct_predictions / num_samples
 
-        avg_val_loss = evaluate(model, val_loader, mean, std)
+        avg_train_loss = epoch_loss / num_images
+        train_accuracy = correct_predictions / num_images
+
+        avg_val_loss = evaluate(model, val_dataloader, mean, std)
 
         train_losses.append(avg_train_loss)
         val_losses.append(avg_val_loss)
         
-        print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_train_loss:.4f} | Accuracy: {train_accuracy:.4f}")
+        print(f"Epoch {epoch+1}/{epochs}, Loss: {avg_train_loss:.4f}, Accuracy: {train_accuracy:.4f}")
 
         if avg_val_loss < min_val_loss:
             min_val_epoch = epoch + 1
@@ -122,16 +124,16 @@ if __name__ == '__main__':
     val_labels = load_mnist_labels(val_labels_path)
     print("Data loaded successfully.")
 
-    input_size = 28 * 28
-    hidden_size1 = 128
-    hidden_size2 = 64
+    input_image_size = 28 * 28
+    hidden_layer_size1 = 128
+    hidden_layer_size2 = 64
     output_size = 10
     batch_size = 64
     epochs = 50
     learning_rate = 0.01
 
-    model = NeuralNetwork(input_size, hidden_size1, hidden_size2, output_size)
-    train_loader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
-    val_loader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
+    model = NeuralNetwork(input_image_size, hidden_layer_size1, hidden_layer_size2, output_size)
+    train_dataloader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
+    val_dataloader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
 
-    train(model, train_loader, val_loader, epochs, learning_rate, save_path)
+    train(model, train_dataloader, val_dataloader, epochs, learning_rate, save_path)

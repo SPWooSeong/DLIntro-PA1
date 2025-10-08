@@ -8,13 +8,13 @@ from model import NeuralNetwork
 from dataloader import load_mnist_images, load_mnist_labels, DataLoader
 
 
-def evaluate(model, data_loader, mean, std):
+def evaluate(model, dataloader, mean, std):
     total_loss = 0
-    num_samples = 0
+    num_images = 0
     model.eval()
     
     with torch.no_grad():
-        for images, labels in data_loader:
+        for images, labels in dataloader:
             images = images.astype(np.float32) / 255.0
             images = (images - mean) / (std + 1e-8)
             images = torch.from_numpy(images)
@@ -25,16 +25,16 @@ def evaluate(model, data_loader, mean, std):
             loss = torch.nn.functional.cross_entropy(y_pred, labels)
             
             total_loss += loss * images.shape[0]
-            num_samples += images.shape[0]
+            num_images += images.shape[0]
             
-    avg_loss = total_loss / num_samples
+    average_loss = total_loss / num_images
     
-    return avg_loss
+    return average_loss
 
 
 
-def train(model, train_loader, val_loader, epochs, learning_rate, save_path):    
-    full_train_images = train_loader.images
+def train(model, train_dataloader, val_dataloader, epochs, learning_rate, save_path):    
+    full_train_images = train_dataloader.images
     full_train_images_normalized = full_train_images.astype(np.float32) / 255.0
     mean = np.mean(full_train_images_normalized)
     std = np.std(full_train_images_normalized)
@@ -50,10 +50,10 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
 
     for epoch in range(epochs):
         epoch_loss = 0
-        correct_predictions = 0
-        num_samples = 0
+        num_correct_predictions = 0
+        num_images = 0
         
-        for images, labels in train_loader:
+        for images, labels in train_dataloader:
             images = images.astype(np.float32) / 255.0
             images = (images - mean) / (std + 1e-8)
             
@@ -70,22 +70,22 @@ def train(model, train_loader, val_loader, epochs, learning_rate, save_path):
             optimizer.step()
             
             _, predicted = torch.max(y_pred.data, 1)
-            correct_predictions += (predicted == labels).sum().item()
-            num_samples += images.shape[0]
+            num_correct_predictions += (predicted == labels).sum().item()
+            num_images += images.shape[0]
         
-        avg_train_loss = epoch_loss / num_samples
-        train_accuracy = correct_predictions / num_samples
+        average_train_loss = epoch_loss / num_images
+        train_accuracy = num_correct_predictions / num_images
 
-        avg_val_loss = evaluate(model, val_loader, mean, std)
+        average_val_loss = evaluate(model, val_dataloader, mean, std)
 
-        train_losses.append(avg_train_loss)
-        val_losses.append(avg_val_loss)
-        
-        print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_train_loss:.4f} | Accuracy: {train_accuracy:.4f}")
-        
-        if avg_val_loss < min_val_loss:
+        train_losses.append(average_train_loss)
+        val_losses.append(average_val_loss)
+
+        print(f"Epoch {epoch+1}/{epochs}, Loss: {average_train_loss:.4f}, Accuracy: {train_accuracy:.4f}")
+
+        if average_val_loss < min_val_loss:
             min_val_epoch = epoch + 1
-            min_val_loss = avg_val_loss
+            min_val_loss = average_val_loss
             torch.save(model, save_path)
 
     print(f"\nselected model: epoch-{min_val_epoch}, validation loss-{min_val_loss:.4f}")
@@ -126,7 +126,7 @@ if __name__ == '__main__':
     learning_rate = 0.01
 
     model = NeuralNetwork(input_size, hidden_size1, hidden_size2, output_size)
-    train_loader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
-    val_loader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
+    train_dataloader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
+    val_dataloader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
     
-    train(model, train_loader, val_loader, epochs, learning_rate, save_path)
+    train(model, train_dataloader, val_dataloader, epochs, learning_rate, save_path)
