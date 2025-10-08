@@ -225,9 +225,7 @@ class ConvolutionalNeuralNetwork:
         return x
 
     def backward(self, d_output, learning_rate):
-        # Iterate through layers in reverse for backpropagation
         for layer in reversed(self.layers):
-            # Only pass learning_rate to layers that have weights to update
             if isinstance(layer, (ConvLayer, FullyConnectedLayer)):
                 d_output = layer.backward(d_output, learning_rate)
             else:
