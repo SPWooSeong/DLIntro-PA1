@@ -22,6 +22,7 @@ def evaluate(model, data_loader, loss_function):
 
     return avg_loss
 
+
 def train(model, train_loader, val_loader, loss_function, epochs, learning_rate, save_path):
     train_losses = []
     val_losses = []
@@ -41,14 +42,12 @@ def train(model, train_loader, val_loader, loss_function, epochs, learning_rate,
             predictions = np.argmax(outputs, axis=1)
             correct_predictions += np.sum(predictions == labels)
 
-            # Backward pass
             d_outputs = loss_function.backward()
             model.backward(d_outputs, learning_rate)
 
         avg_train_loss = epoch_loss / num_samples
         train_accuracy = correct_predictions / num_samples
         
-        # --- Validation Phase ---
         avg_val_loss = evaluate(model, val_loader, loss_function)
         
         train_losses.append(avg_train_loss)
@@ -56,18 +55,14 @@ def train(model, train_loader, val_loader, loss_function, epochs, learning_rate,
 
         print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_train_loss:.4f} | Accuracy: {train_accuracy:.4f}")
 
-        # --- Save Best Model ---
         if avg_val_loss < min_val_loss:
             min_val_epoch = epoch + 1
             min_val_loss = avg_val_loss
-            min_val_model = model
+            with open(save_path, 'wb') as f:
+                pickle.dump(model, f)
 
 
     print(f"\nselected model: epoch-{min_val_epoch}, validation loss-{min_val_loss:.4f}")
-
-    with open(save_path, 'wb') as f:
-        pickle.dump(min_val_model, f)
-    print(f"\nModel saved to {save_path}")
 
     plt.figure(figsize=(8, 5))
     
@@ -82,7 +77,6 @@ def train(model, train_loader, val_loader, loss_function, epochs, learning_rate,
     plt.savefig('./CNN/non-framework/results/loss_graph.png')
 
 if __name__ == "__main__":
-    # --- Configuration ---
     train_images_path = './dataset/train-images-idx3-ubyte.gz'
     train_labels_path = './dataset/train-labels-idx1-ubyte.gz'
     val_images_path = './dataset/t10k-images-idx3-ubyte.gz'
@@ -91,25 +85,21 @@ if __name__ == "__main__":
 
     epochs = 50
     batch_size = 64
-    learning_rate = 0.01  # Adjusted for better stability
+    learning_rate = 0.01
 
-    # --- Data Loading and Preparation ---
     print("Loading data...")
     train_images = load_mnist_images(train_images_path).reshape(-1, 1, 28, 28)
     train_labels = load_mnist_labels(train_labels_path)
-    val_images = load_mnist_images(val_images_path).reshape(-1, 1, 28, 28) # Added reshape
+    val_images = load_mnist_images(val_images_path).reshape(-1, 1, 28, 28)
     val_labels = load_mnist_labels(val_labels_path)
     print("Data loaded successfully.")
 
-    # Normalize images
     train_images = train_images / 255.0
     val_images = val_images / 255.0
 
-    # --- Model and DataLoader Initialization ---
     model = ConvolutionalNeuralNetwork()
     train_loader = DataLoader(train_images, train_labels, batch_size, shuffle=True)
     val_loader = DataLoader(val_images, val_labels, batch_size, shuffle=False)
     loss_function = CrossEntropyLoss()
     
-    # --- Start Training ---
     train(model, train_loader, val_loader, loss_function, epochs, learning_rate, save_path)
